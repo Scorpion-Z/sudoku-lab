@@ -657,7 +657,7 @@ function exitDemo(silent) {
    候选可见时点格内会命中 cands span（点候选=直填），不经此处——两路并存。 */
 
 const R = { open: false, i: -1, mode: "fill", el: null };
-const RADIAL_R = 96;   // 圆周半径 px
+const RADIAL_R = 64;   // 圆周半径 px（键心距盘心）
 
 function openRadial(i, mode) {
   closeRadial();
@@ -675,9 +675,7 @@ function openRadial(i, mode) {
     b.style.setProperty("--k", d - 1);
     b.style.left = `${Math.cos(a) * RADIAL_R}px`;
     b.style.top = `${Math.sin(a) * RADIAL_R}px`;
-    b.innerHTML = mode === "note"
-      ? `<b${noted ? ' class="on"' : ""}>${d}</b>`
-      : `<b>${d}</b><i class="rem">${9 - cnt}</i>`;
+    b.innerHTML = `<b${mode === "note" && noted ? ' class="on"' : ""}>${d}</b>`;
     b.addEventListener("click", (ev) => {
       ev.stopPropagation();
       if (mode === "note") toggleNote(i, d);
@@ -696,7 +694,7 @@ function openRadial(i, mode) {
   R.el = el;
   // 格心定位 + 视口钳制（整圆不出屏）
   const rect = P.cells[i].root.getBoundingClientRect();
-  const half = RADIAL_R + 30;
+  const half = RADIAL_R + 26;
   const cx = Math.min(Math.max(rect.left + rect.width / 2, half + 6), innerWidth - half - 6);
   const cy = Math.min(Math.max(rect.top + rect.height / 2, half + 6), innerHeight - half - 6);
   el.style.left = `${cx}px`;
