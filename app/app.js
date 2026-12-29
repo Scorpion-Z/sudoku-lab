@@ -155,11 +155,15 @@ function whyText(tip) {
     for (const e of houseCells(f, hm[1])) {
       if (e === f || V[e] !== 0 || (C[e] || []).includes(d)) continue;
       const bs = peersOf(e).filter((p) => V[p] === d);
-      if (bs.length) excl.push(`${rc(e)}：同${unitOf(e, bs[0])}已有 ${d}（${rc(bs[0])}${bs.length > 1 ? ` 等 ${bs.length} 处` : ""}）`);
+      if (!bs.length) continue;
+      const b = bs[0], u = unitOf(e, b);
+      const uIdx = u === "行" ? `第 ${rowOf(b) + 1} 行` : u === "列" ? `第 ${colOf(b) + 1} 列` : `宫 ${boxOf(b) + 1}`;
+      excl.push(`· ${rc(e)} ← ${rc(b)}（同${u}）：${uIdx} 已经有了 ${d}，本格再放就重复`);
     }
-    return `<div class="why-h">这一步的推理 · 看${kind}</div>` +
+    return `<div class="why-h">这一步的推理 · 隐性单数</div>` +
+      `<div class="why-rule">规则：一行/列/宫里 1–9 每个数字恰好出现一次 —— 一个家里已经落了 ${d}，就等于把它其余格子的 ${d} 全扫掉。</div>` +
       lines(excl) +
-      `<br>这一组 9 格里，${d} 还能放的位置只剩 <b>${rc(f)}</b> → 填 <b>${d}</b>。`;
+      `<br>${kind} 的 8 个非焦点格逐个看，没有一个能放 ${d}；但 ${kind} 迟早必须有一个 ${d} → 只能落在 <b>${rc(f)}</b> → 填 <b>${d}</b>。`;
   }
 
   // B. 显性单数：同伴格按行/列/宫列占用数字
@@ -170,13 +174,14 @@ function whyText(tip) {
     }
     const used = new Set([...g.行, ...g.列, ...g.宫]);
     const rem = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((x) => !used.has(x));
-    return `<div class="why-h">这一步的推理 · 看 ${rc(f)} 的同伴</div>` +
+    return `<div class="why-h">这一步的推理 · 显性单数</div>` +
+      `<div class="why-rule">规则：一个家每数字至多一次；${rc(f)} 的 20 个同伴（同行 8 + 同列 8 + 同宫 7）各占掉一个数字。</div>` +
       lines([
-        `同行已有 ${g.行.length} 个：${[...new Set(g.行)].sort().join(", ")}`,
-        `同列已有 ${g.列.length} 个：${[...new Set(g.列)].sort().join(", ")}`,
-        `同宫已有 ${g.宫.length} 个：${[...new Set(g.宫)].sort().join(", ")}`,
+        `· 同行（第 ${rowOf(f) + 1} 行）已落：${[...new Set(g.行)].sort().join(", ") || "无"} → 这些数字${rc(f)} 放不下`,
+        `· 同列（第 ${colOf(f) + 1} 列）已落：${[...new Set(g.列)].sort().join(", ") || "无"} → 同上`,
+        `· 同宫（宫 ${boxOf(f) + 1}）已落：${[...new Set(g.宫)].sort().join(", ") || "无"} → 同上`,
       ]) +
-      `<br>9 个数字被同伴占掉 ${used.size} 个 → 只剩 <b>${rem.join(",")}</b> → 填 <b>${rem[0] ?? d}</b>。`;
+      `<br>9 个数字被占掉 ${used.size} 个，只剩 <b>${rem.join(",")}</b> → 填 <b>${rem[0] ?? d}</b>。`;
   }
 
   // C. 划消步：划消清单 + 图形格 + 区域；指向排除补线内锁定一句
@@ -210,7 +215,9 @@ function whyText(tip) {
       if (rr.length === 1 && bb.length === 1) extra.push(`${d} 在宫 ${bb[0] + 1} 里只落在第 ${rr[0] + 1} 行 → 第 ${rr[0] + 1} 行其余格的 ${d} 全划消`);
       else if (cc.length === 1 && bb.length === 1) extra.push(`${d} 在宫 ${bb[0] + 1} 里只落在第 ${cc[0] + 1} 列 → 第 ${cc[0] + 1} 列其余格的 ${d} 全划消`);
     }
-    return `<div class="why-h">这一步的推理</div>` + elimLine +
+    return `<div class="why-h">这一步的推理 · 图形划消</div>` +
+      `<div class="why-rule">规则：图形格（绿）是 ${d} 在这个图形里能落的位置；被它们看见的格（红）再放 ${d} 就和图形格里的 ${d} 撞车。</div>` +
+      elimLine +
       (pat ? `<br>图形格（绿）：${pat}` : "") +
       (reg ? `<br>区域（蓝）：${reg}` : "") +
       (extra.length ? `<br>${lines(extra)}` : "");
@@ -651,6 +658,7 @@ function doTeach() {
     <div class="tip-label"><b>${cnName(tip.label)}</b>${tip.digit ? `<span class="tip-digit">${tip.digit}</span>` : ""}<span class="small muted" style="margin-left:6px" title="${tip.label}">${tip.label}</span></div>
     ${tip.focusCell != null ? `<div class="muted small">焦点格：${rc(tip.focusCell)}</div>` : ""}
     ${whyText(tip) ? `<div class="tip-why">${whyText(tip)}</div>` : ""}
+    <div class="small muted" style="margin-top:8px">技巧原理（通用定义）</div>
     <div class="tip-expl">${cnDesc(tip.label) || tip.explanation}</div>
     ${cnDesc(tip.label) && tip.explanation ? `<div class="small muted" style="margin-top:4px">引擎原文：${tip.explanation}</div>` : ""}
     ${elimTxt ? `<div class="small muted">本步动作：${elimTxt}</div>` : ""}
