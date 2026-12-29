@@ -624,6 +624,7 @@ function demoTick() {
 
 function startDemo() {
   if (S.demo) { exitDemo(); return; }
+  if (R.open) closeRadial();   // 起演示前先收盘，免得盘悬在演示盘上
   const r = solve(toNull(S.vals));
   if (!r.solved) {
     banner(`自动演示失败：${SOLVE_ERR_CN[r.errorCode] ?? r.error}`);
@@ -730,11 +731,21 @@ function bindPractice() {
     const cellEl = e.target.closest(".cell");
     if (!cellEl) return;
     e.preventDefault();
+    if (S.demo) return;   // 演示播放中：只吞系统菜单，不在演示盘上叠笔记盘
     const i = Number(cellEl.dataset.i);
     S.sel = i;
     renderAll();
     if (!S.vals[i]) openRadial(i, "note");
     else closeRadial();
+  });
+
+  /* 右键落在菜单体自身（hub/键）时 target 不是 .cell、进不了上面的 board 处理器
+     （菜单中心=格心，hub 正好压在光标下）：这里兜底压掉系统菜单；
+     fill 盘开着时右键本体 → 同格切笔记盘 */
+  document.addEventListener("contextmenu", (e) => {
+    if (!R.open || !e.target.closest("#radial")) return;
+    e.preventDefault();
+    if (R.mode !== "note") openRadial(R.i, "note");
   });
 
   // 盘外按下即收（点别的格时会先收、再由该格 click 重开/移动）
@@ -846,10 +857,12 @@ function bindPractice() {
       const d = Number(e.key);
       if (i < 0) { banner("先点一个格子，再填数。"); e.preventDefault(); return; }
       if (S.notes) toggleNote(i, d); else setVal(i, d);
+      if (R.open) closeRadial();   // 盘开着时键盘填数 → 收盘，免得角标/余数陈旧
       e.preventDefault();
     }
     else if (e.key === "0" || e.key === "Backspace" || e.key === "Delete") {
       if (S.notes && S.userNotes.has(i)) clearNotes(i); else setVal(i, 0);
+      if (R.open) closeRadial();
       e.preventDefault();
     }
     else if (e.key.startsWith("Arrow") && i >= 0) {
@@ -859,7 +872,9 @@ function bindPractice() {
       if (e.key === "ArrowDown") nr = (r + 1) % 9;
       if (e.key === "ArrowLeft") nc = (c + 8) % 9;
       if (e.key === "ArrowRight") nc = (c + 1) % 9;
-      S.sel = nr * 9 + nc; renderAll(); e.preventDefault();
+      S.sel = nr * 9 + nc; renderAll();
+      if (R.open) closeRadial();   // 选中移走 → 盘不再压在旧格上
+      e.preventDefault();
     }
   });
 }
