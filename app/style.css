@@ -275,10 +275,12 @@ html[data-theme="light"] #radial::after {
 #radial.fill .rnb:hover b { color: var(--accent); }
 #radial.note .rnb { border-color: var(--amber); }
 #radial.note .rnb:hover b { color: var(--amber); }
-#radial .rhub { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px;
-  border-radius: 50%; border: 1px dashed var(--muted); background: transparent;
-  color: var(--muted); font-size: 9px; display: flex; align-items: center;
-  justify-content: center; cursor: pointer; opacity: .85; }
+#radial .rhub { position: absolute; min-width: 30px; height: 22px; padding: 0 7px;
+  margin: 0; transform: translate(-50%, -50%); white-space: nowrap;
+  border-radius: 999px; border: 1px dashed var(--muted);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--muted); font-size: 10px; display: flex; align-items: center;
+  justify-content: center; cursor: pointer; opacity: .92; }
 #radial .rhub:hover { color: var(--text); border-color: var(--muted); }
 
 /* ============ responsive ============ */

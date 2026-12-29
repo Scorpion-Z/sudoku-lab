@@ -5,7 +5,7 @@ import {
 
 /* ---------------- constants ---------------- */
 
-const rc = (i) => `r${Math.floor(i / 9) + 1}c${(i % 9) + 1}`;
+const rc = (i) => `${Math.floor(i / 9) + 1}行${(i % 9) + 1}列`;
 const toNull = (b) => b.map((v) => (v == null || v === 0 ? null : v));
 
 const DIFF_CN = {
