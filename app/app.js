@@ -113,6 +113,121 @@ function cnCaption(e) {
   return cap || cnName(st);
 }
 
+/* ---------------- 这一步的推理叙述（教学卡） ----------------
+   引擎只给技巧名 + 定义（"某数字在某宫里只剩一格可放"），学习者看不出
+   「这一盘、这一步」为什么成立。这里用 tip 自带的快照（previewBoard /
+   previewCandidates / digitCells / elimMarks / regionCells）把推理重建出来：
+   隐性单数逐格列排除来源，显性单数按行/列/宫列同伴占用，划消步列
+   划消清单 + 图形格 + 区域，指向排除补一句「线内锁定」。 */
+function whyText(tip) {
+  const V = tip.previewBoard || S.vals;
+  const C = tip.previewCandidates || [];
+  const rowOf = (i) => (i / 9) | 0;
+  const colOf = (i) => i % 9;
+  const boxOf = (i) => (((rowOf(i) / 3) | 0) * 3) + (((colOf(i) / 3) | 0));
+  const peersOf = (i) => {
+    const r = rowOf(i), c = colOf(i), s = [];
+    const br = ((r / 3) | 0) * 3, bc = ((c / 3) | 0) * 3;
+    for (let k = 0; k < 9; k++) { s.push(r * 9 + k, k * 9 + c); }
+    for (let dr = 0; dr < 3; dr++) for (let dc = 0; dc < 3; dc++) s.push((br + dr) * 9 + bc + dc);
+    return s.filter((x) => x !== i);
+  };
+  const unitOf = (e, p) => (rowOf(p) === rowOf(e) ? "行" : colOf(p) === colOf(e) ? "列" : "宫");
+  const houseCells = (f, kind) => {
+    const r = rowOf(f), c = colOf(f), a = [];
+    if (kind === "Row") for (let k = 0; k < 9; k++) a.push(r * 9 + k);
+    else if (kind === "Column") for (let k = 0; k < 9; k++) a.push(k * 9 + c);
+    else {
+      const br = ((r / 3) | 0) * 3, bc = ((c / 3) | 0) * 3;
+      for (let dr = 0; dr < 3; dr++) for (let dc = 0; dc < 3; dc++) a.push((br + dr) * 9 + bc + dc);
+    }
+    return a;
+  };
+  const d = tip.digit, f = tip.focusCell;
+  const lines = (arr) => arr.map((s) => `· ${s}`).join("<br>");
+
+  // A. 隐性单数：逐格回答「别的格为什么不能放」
+  const hm = /^Hidden Single \((Row|Column|Box)\)/.exec(tip.label || "");
+  if (hm && d != null && f != null) {
+    const r = rowOf(f), c = colOf(f);
+    const kind = hm[1] === "Row" ? `第 ${r + 1} 行` : hm[1] === "Column" ? `第 ${c + 1} 列` : `宫 ${boxOf(f) + 1}`;
+    const excl = [];
+    for (const e of houseCells(f, hm[1])) {
+      if (e === f || V[e] !== 0 || (C[e] || []).includes(d)) continue;
+      const bs = peersOf(e).filter((p) => V[p] === d);
+      if (bs.length) excl.push(`${rc(e)}：同${unitOf(e, bs[0])}已有 ${d}（${rc(bs[0])}${bs.length > 1 ? ` 等 ${bs.length} 处` : ""}）`);
+    }
+    return `<div class="why-h">这一步的推理 · 看${kind}</div>` +
+      lines(excl) +
+      `<br>这一组 9 格里，${d} 还能放的位置只剩 <b>${rc(f)}</b> → 填 <b>${d}</b>。`;
+  }
+
+  // B. 显性单数：同伴格按行/列/宫列占用数字
+  if (tip.label === "Naked Single" && d != null && f != null) {
+    const g = { 行: [], 列: [], 宫: [] };
+    for (const p of peersOf(f)) {
+      if (V[p] !== 0) g[unitOf(f, p) === "行" ? "行" : unitOf(f, p) === "列" ? "列" : "宫"].push(V[p]);
+    }
+    const used = new Set([...g.行, ...g.列, ...g.宫]);
+    const rem = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((x) => !used.has(x));
+    return `<div class="why-h">这一步的推理 · 看 ${rc(f)} 的同伴</div>` +
+      lines([
+        `同行已有 ${g.行.length} 个：${[...new Set(g.行)].sort().join(", ")}`,
+        `同列已有 ${g.列.length} 个：${[...new Set(g.列)].sort().join(", ")}`,
+        `同宫已有 ${g.宫.length} 个：${[...new Set(g.宫)].sort().join(", ")}`,
+      ]) +
+      `<br>9 个数字被同伴占掉 ${used.size} 个 → 只剩 <b>${rem.join(",")}</b> → 填 <b>${rem[0] ?? d}</b>。`;
+  }
+
+  // C. 划消步：划消清单 + 图形格 + 区域；指向排除补线内锁定一句
+  if ((tip.elimMarks || []).length) {
+    const byDigit = {};
+    for (const m of tip.elimMarks) (byDigit[m.digit] ||= []).push(m.index);
+    const elimLine = Object.entries(byDigit)
+      .map(([dg, cs]) => `从 ${cs.map(rc).join("、")} 划消 <b style="color:var(--red)">${dg}</b>`).join("；");
+    const pat = (tip.digitCells || []).map(rc).join("、");
+    const rows = [...new Set((tip.regionCells || []).map(rowOf))].sort();
+    const cols = [...new Set((tip.regionCells || []).map(colOf))].sort();
+    const boxes = [...new Set((tip.regionCells || []).map(boxOf))].sort();
+    const cont = (a) => a.length > 0 && a[a.length - 1] - a[0] === a.length - 1;
+    const rng = (a) => (a.length === 1 ? `${a[0] + 1}` : `${a[0] + 1}–${a[a.length - 1] + 1}`);
+    const HROW = ["上带", "中带", "下带"], HCOL = ["左带", "中带", "右带"];
+    let reg;
+    if (cols.length === 9 && rows.length === 3 && boxes.length === 3 && cont(rows) && cont(boxes)) {
+      reg = `${HROW[(rows[0] / 3) | 0]}（第 ${rng(rows)} 行）`;
+    } else if (rows.length === 9 && cols.length === 3 && boxes.length === 3 && cont(cols) && cont(boxes)) {
+      reg = `${HCOL[(cols[0] / 3) | 0]}（第 ${rng(cols)} 列）`;
+    } else {
+      reg = [...(cont(rows) ? [`行 ${rng(rows)}`] : rows.map((x) => `第 ${x + 1} 行`)),
+        ...(cont(cols) ? [`列 ${rng(cols)}`] : cols.map((x) => `第 ${x + 1} 列`)),
+        ...(cont(boxes) ? [`宫 ${rng(boxes)}`] : boxes.map((x) => `宫 ${x + 1}`))].join(" + ");
+    }
+    const extra = [];
+    const dcs = tip.digitCells || [];
+    if (dcs.length >= 2) {
+      const rr = [...new Set(dcs.map(rowOf))], bb = [...new Set(dcs.map(boxOf))];
+      const cc = [...new Set(dcs.map(colOf))];
+      if (rr.length === 1 && bb.length === 1) extra.push(`${d} 在宫 ${bb[0] + 1} 里只落在第 ${rr[0] + 1} 行 → 第 ${rr[0] + 1} 行其余格的 ${d} 全划消`);
+      else if (cc.length === 1 && bb.length === 1) extra.push(`${d} 在宫 ${bb[0] + 1} 里只落在第 ${cc[0] + 1} 列 → 第 ${cc[0] + 1} 列其余格的 ${d} 全划消`);
+    }
+    return `<div class="why-h">这一步的推理</div>` + elimLine +
+      (pat ? `<br>图形格（绿）：${pat}` : "") +
+      (reg ? `<br>区域（蓝）：${reg}` : "") +
+      (extra.length ? `<br>${lines(extra)}` : "");
+  }
+
+  // D. 笔记调和步
+  if (tip.label === "Missing Candidate" && f != null) {
+    return `<div class="why-h">这一步的推理</div>${rc(f)} 缺候选 ${d}，且没有任何排除技巧 justify 擦掉它 → 应补记进笔记。`;
+  }
+  if (tip.label === "Impossible Candidate" && (tip.elimMarks || []).length) {
+    const m = tip.elimMarks[0];
+    const bl = (tip.relatedCells || [])[0];
+    return `<div class="why-h">这一步的推理</div>${rc(m.index)} 记着 ${m.digit}，但${bl != null ? `同伴 ${rc(bl)} 已经放了 ${m.digit}，` : ""}这条笔记必非法 → 擦掉。`;
+  }
+  return "";
+}
+
 const SOLVE_ERR_CN = {
   [SOLVE_ERROR.INVALID_BOARD]: "盘面非法：不是 81 格、数字越界，或某行/列/宫有重复数字。",
   [SOLVE_ERROR.NO_SOLUTION]: "给定数字彼此不冲突，但无解。",
@@ -535,6 +650,7 @@ function doTeach() {
   setHintCard(`
     <div class="tip-label"><b>${cnName(tip.label)}</b>${tip.digit ? `<span class="tip-digit">${tip.digit}</span>` : ""}<span class="small muted" style="margin-left:6px" title="${tip.label}">${tip.label}</span></div>
     ${tip.focusCell != null ? `<div class="muted small">焦点格：${rc(tip.focusCell)}</div>` : ""}
+    ${whyText(tip) ? `<div class="tip-why">${whyText(tip)}</div>` : ""}
     <div class="tip-expl">${cnDesc(tip.label) || tip.explanation}</div>
     ${cnDesc(tip.label) && tip.explanation ? `<div class="small muted" style="margin-top:4px">引擎原文：${tip.explanation}</div>` : ""}
     ${elimTxt ? `<div class="small muted">本步动作：${elimTxt}</div>` : ""}
