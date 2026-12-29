@@ -34,7 +34,7 @@ const CN = {
   "naked-single": ["显性单数", "一个格子的候选数被划到只剩一个 → 直接填上。引擎里叫 Visual Elimination。"],
   "pointing-elimination": ["指向排除", "宫内某数字的候选只落在同一行（或列）上 → 它必在这一线的宫内某格，于是该行/列的其余格都划消它。"],
   "naked-pair": ["显性数对", "同宫两格候选恰好都是 {a,b} → 这两个数字被这两格锁死，宫内其它格划消 a、b。"],
-  "x-wing": ["X-Wing", "某数字在两行中各恰有两个候选格，且四角同列成矩形 → 每列必被其中一角占据，这些列的其它格划消该数字。"],
+  "x-wing": ["X 翼（矩形删减）", "某数字在两行中各恰有两个候选格，且四角同列成矩形 → 每列必被其中一角占据，这些列的其它格划消该数字。"],
   "hidden-pair": ["隐性数对", "宫内两个数字各自只出现在两个格子里 → 这两格被它们锁定，格内其它候选划消。"],
   "hidden-groups": ["隐性数组", "宫内 n 个数字的候选合计只落在 n 个格子里（集体锁定）→ 这 n 格划掉其余所有候选。含隐性三数组/四数组。"],
   "naked-triple": ["显性三数组", "同宫三格的候选合起来恰好只有三个数字 → 三数被锁死，其余格划消这三个数。"],
@@ -43,10 +43,10 @@ const CN = {
   "skyscraper": ["摩天楼", "两把同方向的『X-Wing 半梯』共柱（或同行）→ 两『顶』必有一真，同时看见两顶的格子划消该数字。"],
   "two-string-kite": ["双线风筝", "一行一列各有一对共轭候选，相交于同一宫（风筝）→ 两端至少一真，同时看见『风筝尾』与另一端的格划消该数字。"],
   "crane": ["鹤", "风筝的变体：宫内共轭对 + 线上共轭对，远程端同时看见风筝尾 → 划消公共格中的该数字。"],
-  "y-wing": ["Y-Wing", "三格双值：枢轴格 {a,b}，两翼格分别 {a,c}、{b,c} → 同时看见两翼的格子划消公共数字 c。"],
-  "w-wing": ["W-Wing", "两个内容相同的雙值格 {a,b}，由数字 a 的一对共轭候选连通，且两格同看一格 → 该公共格划消 b（或 a，视连通数字而定）。"],
-  "xyz-wing": ["XYZ-Wing", "三值枢轴格 {a,b,c} + 两个雙值翼 {a,c}、{b,c} → 同时看见三格的格子划消枢轴的『多余数字』。"],
-  "wxyz-wing": ["WXYZ-Wing", "三值格 + 三个雙值格的组合锁定 → 看见三值格的额外数字与全部翼的格子，划消该额外数字。"],
+  "y-wing": ["Y 翼（双值翼）", "三格双值：枢轴格 {a,b}，两翼格分别 {a,c}、{b,c} → 同时看见两翼的格子划消公共数字 c。"],
+  "w-wing": ["W 翼（双值桥）", "两个内容相同的雙值格 {a,b}，由数字 a 的一对共轭候选连通，且两格同看一格 → 该公共格划消 b（或 a，视连通数字而定）。"],
+  "xyz-wing": ["XYZ 翼（三值翼）", "三值枢轴格 {a,b,c} + 两个雙值翼 {a,c}、{b,c} → 同时看见三格的格子划消枢轴的『多余数字』。"],
+  "wxyz-wing": ["WXYZ 翼（四值锁）", "三值格 + 三个雙值格的组合锁定 → 看见三值格的额外数字与全部翼的格子，划消该额外数字。"],
   "simple-colouring": ["简单染色法", "某数字的共轭对连成链，可两色染色；若一色导致矛盾（同宫两同色）→ 该色全灭，划消所有该色候选。"],
   "empty-rectangle": ["空矩形", "宫内某数字的候选行与列不相交，形成『空矩形』；配合宫外的共轭对 → 划消交叠视野中的候选。"],
   "unique-rectangle": ["唯一矩形", "四格成矩形、同宫两角共享雙值 {a,b} → 若四点全留 {a,b} 将双解，违反唯一解 → 用强链破型（划消或锁定）。"],
@@ -54,13 +54,64 @@ const CN = {
   "finned-swordfish": ["带鳍剑鱼", "剑鱼带鳍：鳍格与鱼身同宫 → 看见鳍及鱼身覆盖格的公共格划消该数字。"],
   "jellyfish": ["蜇鱼", "剑鱼的四线版：某数字在四行中各占 2–3 个候选格、覆盖四列 → 这四列的其它格划消该数字。"],
   "finned-jellyfish": ["带鳍蜇鱼", "蜇鱼带鳍的推广 elimination，思路同带鳍剑鱼。"],
-  "bug-plus-one": ["BUG+1", "全盘只剩一个格子有 3 个候选、其余全是雙值格 → 唯一解原理下，这个『虫+1』格的多余数字必为答案（否则雙值环无解可停）。"],
+  "bug-plus-one": ["虫加一（BUG+1）", "全盘只剩一个格子有 3 个候选、其余全是雙值格 → 唯一解原理下，这个『虫+1』格的多余数字必为答案（否则雙值环无解可停）。"],
   "x-chain": ["X-链", "同一数字的共轭对串成强弱交替链 → 链两端同时看见的格子（或链内某数字出现两次处的共视格）划消该数字。"],
   "xy-chain": ["XY-链", "雙值格串成的链（相邻格共享一个数字）→ 同时看见链首、链尾『结论数字』的格子划消它。"],
-  "3d-medusa": ["3D-Medusa", "把染色法升级到『格×数字』节点，强弱关系全盘传导 → 一次性大批量划消。精通之路的分水岭。"],
+  "3d-medusa": ["美杜莎（3D-Medusa）", "把染色法升级到『格×数字』节点，强弱关系全盘传导 → 一次性大批量划消。精通之路的分水岭。"],
   "aic": ["交替推理链 (AIC)", "强推理与弱推理交替的通用链框架：链上任意两点若能『看见』同一格，即可对该格划消——高级链技巧的统一语言。"],
   "nishio": ["试数法 (Nishio)", "假设某候选为真，沿链推出矛盾 → 划消该假设候选。唯一带『试错』色彩的技巧，L10 的看家本领。"],
+  "impossible-candidate": ["非法候选", "你笔记里标了某个数，但同排/同列/同宫的同伴格已经放了它 → 这条笔记必非法，擦掉。"],
+  "missing-candidate": ["缺失候选", "某个候选没有任何排除依据却被擦掉了 → 补回笔记，免得后面的技巧漏看它。"],
+  "hidden-quad": ["隐性四数组", "宫内四个数字的候选合计只落在四个格子里（集体锁定）→ 这四格划掉其余所有候选。"],
 };
+
+/* ---- 技巧中文名查询 ----
+   引擎 step.strategy 带 " Strategy" 后缀、tip.label 可能带 "(Box)" 等 house 后缀；
+   统一去后缀查 STRAT2ID → CN 表。查不到就原样返回（不吞信息）。 */
+const STRAT2ID = {
+  "3D-Medusa Strategy": "3d-medusa", "AIC Strategy": "aic",
+  "BUG+1 Strategy": "bug-plus-one", "Crane Strategy": "crane",
+  "Empty Rectangle Strategy": "empty-rectangle",
+  "Finned Jellyfish Strategy": "finned-jellyfish",
+  "Finned Swordfish Strategy": "finned-swordfish",
+  "Finned X-Wing Strategy": "finned-x-wing",
+  "Hidden Groups Strategy": "hidden-groups",
+  "Hidden Pair Strategy": "hidden-pair", "Hidden Quad Strategy": "hidden-quad",
+  "Single Candidate Strategy": "hidden-single",
+  "Hidden Triple Strategy": "hidden-triple", "Jellyfish Strategy": "jellyfish",
+  "Naked Pair Strategy": "naked-pair", "Naked Quadruple Strategy": "naked-quad",
+  "Visual Elimination Strategy": "naked-single",
+  "Naked Triplet Strategy": "naked-triple",
+  "Nishio Forcing Chain Strategy": "nishio", "Open Singles Strategy": "open-singles",
+  "Pointing Elimination Strategy": "pointing-elimination",
+  "Simple Colouring Strategy": "simple-colouring",
+  "Skyscraper Strategy": "skyscraper", "Swordfish Strategy": "swordfish",
+  "Two-String-Kite Strategy": "two-string-kite",
+  "Unique Rectangle Strategy": "unique-rectangle",
+  "W-Wing Strategy": "w-wing", "WXYZ-Wing Strategy": "wxyz-wing",
+  "X-Chain Strategy": "x-chain", "X-Wing Strategy": "x-wing",
+  "XY-Chain Strategy": "xy-chain", "XYZ-Wing Strategy": "xyz-wing",
+  "Y-Wing Strategy": "y-wing",
+  // 教学伪策略（teachHint 自产，非求解器技巧）
+  "Naked Single": "naked-single", "Hidden Single": "hidden-single",
+  "Impossible Candidate": "impossible-candidate",
+  "Missing Candidate": "missing-candidate",
+};
+function cnOf(label) {
+  if (!label) return null;
+  const id = STRAT2ID[label] || STRAT2ID[label.replace(/\s*\([^)]*\)\s*$/, "")];
+  return id ? (CN[id] || null) : null;
+}
+const cnName = (label) => (cnOf(label) || [])[0] || label;
+const cnDesc = (label) => (cnOf(label) || [])[1] || "";
+/** 实例说明：examples.json 的 caption 形如 "Pointing Elimination Strategy: …"，
+    开头换成中文名，冒号后原文保留；无 caption 回退技巧中文名。 */
+function cnCaption(e) {
+  const cap = e.caption || "";
+  const st = e.step?.strategy || "";
+  if (cap && st && cap.startsWith(st)) return cnName(st) + cap.slice(st.length);
+  return cap || cnName(st);
+}
 
 const SOLVE_ERR_CN = {
   [SOLVE_ERROR.INVALID_BOARD]: "盘面非法：不是 81 格、数字越界，或某行/列/宫有重复数字。",
@@ -392,18 +443,18 @@ function doAnalyze(silent) {
   $("#analysisBody").innerHTML = `
     <div class="an-grid">
       <div><span class="k">难度评级</span><br><span class="v"><span class="lvl-badge">${a.difficulty ?? "?"}</span></span></div>
-      <div><span class="k">最难技巧</span><br><span class="v">${a.hardestTechnique ?? "—"}</span></div>
+      <div><span class="k">最难技巧</span><br><span class="v">${a.hardestTechnique ? cnName(a.hardestTechnique) : "—"}</span></div>
       <div><span class="k">工作量 score</span><br><span class="v">${a.score?.toFixed(1) ?? "—"}</span></div>
       <div><span class="k">繁琐度 tedium</span><br><span class="v">${a.tedium?.toFixed(2) ?? "—"}</span></div>
     </div>
     <div class="k muted" style="font-size:12px;margin-bottom:4px">用到的技巧（频次）</div>
     ${bars.map((b) => `
       <div class="strat-row">
-        <span class="nm" title="${b.title}">${b.title}</span>
+        <span class="nm" title="${b.title}">${cnName(b.title)}</span>
         <span class="bar" style="width:${Math.max(6, (b.freq / maxF) * 140)}px"></span>
         <span class="fq">×${b.freq}</span>
       </div>`).join("")}`;
-  if (!silent) banner(`分析完成：评级 <b>${a.difficulty}</b>，最难技巧 <b>${a.hardestTechnique}</b>，score ${a.score?.toFixed(0)}。`);
+  if (!silent) banner(`分析完成：评级 <b>${a.difficulty}</b>，最难技巧 <b>${cnName(a.hardestTechnique)}</b>，score ${a.score?.toFixed(0)}。`);
 }
 
 // 解校验：getUniqueSolution 对非法盘也会返回"表面解"（不查 given 互撞），
@@ -482,9 +533,10 @@ function doTeach() {
   const elimTxt = (tip.elimMarks || [])
     .map((m) => `${rc(m.index)} 划消 <b style="color:var(--red)">${m.digit}</b>`).join("，");
   setHintCard(`
-    <div class="tip-label">${tip.label}${tip.digit ? `<span class="tip-digit">${tip.digit}</span>` : ""}</div>
+    <div class="tip-label"><b>${cnName(tip.label)}</b>${tip.digit ? `<span class="tip-digit">${tip.digit}</span>` : ""}<span class="small muted" style="margin-left:6px" title="${tip.label}">${tip.label}</span></div>
     ${tip.focusCell != null ? `<div class="muted small">焦点格：${rc(tip.focusCell)}</div>` : ""}
-    <div class="tip-expl">${tip.explanation}</div>
+    <div class="tip-expl">${cnDesc(tip.label) || tip.explanation}</div>
+    ${cnDesc(tip.label) && tip.explanation ? `<div class="small muted" style="margin-top:4px">引擎原文：${tip.explanation}</div>` : ""}
     ${elimTxt ? `<div class="small muted">本步动作：${elimTxt}</div>` : ""}
     <div class="small muted" style="margin-top:6px">看懂后点「✓ 应用这一步」落到盘面（高亮：绿=图形数字，红=划消，紫=节点，蓝=区域）。</div>`);
   renderAll();
@@ -499,7 +551,7 @@ function doApply() {
   $("#btnApply").disabled = true;
   renderAll();
   if (S.vals.every((v) => v !== 0)) checkDone();
-  else setHintCard(`<div class="tip-label">✓ 已应用：${lab}</div>
+  else    setHintCard(`<div class="tip-label">✓ 已应用：<b>${cnName(lab)}</b></div>
     <div class="small muted" style="margin-top:6px">继续「教我下一步」逐步跟学，或点「自动演示」回放完整解法。</div>`);
 }
 
@@ -603,7 +655,7 @@ function demoRender() {
   const placed = step.updates.find((u) => u.filledValue != null);
   const elims = [...new Set(step.updates.map((u) => u.eliminatedCandidate).filter(Boolean))];
   $("#demoStrategy").innerHTML =
-    `<span style="color:var(--purple)">${step.strategy}</span> — ` +
+    `<span style="color:var(--purple)" title="${step.strategy}">${cnName(step.strategy)}</span> — ` +
     (step.type === "value"
       ? `填入 ${rc(placed.index)} = <b style="color:var(--green)">${placed.filledValue}</b>`
       : `划消 ${elims.map((d) => d).join("/")}（红）`);
@@ -983,7 +1035,7 @@ function renderExample() {
     <div class="ex-wrap">
       <div><div id="exBoard" class="board"></div></div>
       <div style="flex:1;min-width:240px">
-        <div class="ex-caption">${e.caption || e.step.strategy}</div>
+        <div class="ex-caption">${cnCaption(e)}</div>
         <div id="exStepDetail"></div>
       </div>
     </div>`;
