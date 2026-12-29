@@ -215,7 +215,7 @@ function renderBoard(cells, vals, candLists, showCands, givens, hl, sel, view) {
         if (pat?.has(dg)) s.className = "pat";
         else if (elim?.has(dg)) s.className = "elim";
         else if (notes?.has(dg)) s.className = "note";
-        else if (legal.has(dg)) s.className = "on";
+        else if (legal.has(dg)) s.className = showCands ? "on" : "off";
         else s.className = "off";
       }
     }
