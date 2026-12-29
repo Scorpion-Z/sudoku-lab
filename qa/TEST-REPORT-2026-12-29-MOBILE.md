@@ -46,3 +46,25 @@
 - 回归全绿：M2/M3 鼠标双盘、M6 候选 span、M7 鼠标盘、M9 主题双序列、M10 触摸选中+填数、M11 无溢出
 - 探针注记：M4/M6 首轮判 FAIL 系比较脚本把 JSON 字符串与 list 直接相等比较（`'[7]' != [7]`），值本身一致，非产品 bug
 - 真机存疑（headless 不可测）：iOS pointercancel 实际触发率、Safari 是否发 touch click 重发——两处均已防御性覆盖，无行为回归风险
+
+## 五、第二轮审计（代码审读 + V 矩阵，同夜）
+
+逐函数审读 setVal/toggleNote/clearNotes/doUndo/loadPuzzle/openRadial/keydown/主题/擦除 handler，再跑 V1–V7 行为矩阵。
+
+### 排除的嫌疑（代码级确认）
+- setVal/toggleNote/clearNotes 均有 `i < 0` 守卫；键盘 1–9 有 `i<0` banner；0/Backspace 走函数内守卫 → 无选中擦除不会写 `vals[-1]`
+- loadPuzzle 清 `S.undo`/`userNotes`/`sel`/notes-on → 换盘/重置/清空后无跨盘撤销幽灵
+- 径向盘由 document capture pointerdown 盘外即收 → 点 chips/btnGen 不会留幽灵盘
+- 主题 flipTheme 400ms 去抖 + pointerup 兜底，双触只翻一次
+- onSpan stopPropagation、board user-select/touch-action 已具备
+
+### 新错误 B4 · 撤销填数丢填前笔记
+`pushUndo` 的 val 条目只存 `prev`（值），不存笔记快照；填数会 `userNotes.delete(i)`；doUndo 的 val 分支只有 `if (u.prev) delete` → **笔记 {7} → 填 5 → 撤销**：值回 0 但笔记永久丢失。
+**修**：val 条目加 `prevNotes` 快照；doUndo 改为 `prevNotes ? 还原 : delete`（撤销擦除场景 prevNotes 恒空，行为不变）。
+
+### 顺手 UX · 无选中擦除静默
+btnErase 无 `S.sel<0` 分支，没选中时点了毫无反馈（数字盘有 banner、擦除没有）。**修**：补 banner「先点一个格子，再擦除。」
+
+### V 矩阵
+V1 笔记→填错→撤销还原笔记 PASS · V2 无选中擦除 banner PASS · V3 填→擦→撤销 PASS · V4 笔记撤销删 key PASS · V5 mis 计数（干净链 1→1→0）PASS · V6 长按+click 重发 PASS · V7 触摸点空格不弹盘 PASS。
+探针注记：首轮 V5 假 FAIL 系探针漏算 V3 链上 mis 填数条目仍在栈内（+1 合法滞留），非产品 bug；干净链复验 1/1/0。
